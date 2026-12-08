@@ -1,391 +1,62 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Testownik BK</title>
-<meta name="claude:search" content="Testownik do egzaminu z Budowy komputerów: pytania wielokrotnego wyboru z EMC, układów PLD i FPGA, pamięci, RAID, magistral, kart inteligentnych, chipsetu i VHDL. Użytkownik zaznacza odpowiedzi, sprawdza je i powtarza pytania, na których się pomylił, aż je opanuje. Ciemnozielona karta egzaminacyjna z limonkowymi i koralowymi akcentami, z listą wszystkich pytań do przeglądania. Quiz, fiszki, flashcards, test egzaminacyjny.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<style>
-/* VOICE: rzeczowy, szybki, egzaminacyjny
-   IDEA: karta odpowiedzi testownika — pytanie, kratki do zaznaczenia, wynik
-   PICTURE: sama karta pytania z dużymi polami odpowiedzi
-   COLOUR/TYPE: zieleń #00463c, limonka #e6f5c8, koral #ff6f59; Inter Tight + Inter
-   LAYOUT: pasek postępu u góry, karta pytania w centrum, ustawienia i lista poniżej */
-:root{color-scheme:light dark;--bg:light-dark(#f4f6f2,#0d1714);--card:light-dark(#fff,#15231f);--ink:light-dark(#10201b,#e8f0ec);--mute:light-dark(#5a6b65,#9fb3ab);--line:light-dark(#d9e0dc,#2a3b35);--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--ok:light-dark(#1d7a3e,#6fd58f);--okbg:light-dark(#e3f5e8,#173a26);--bad:light-dark(#c4361f,#ff8a76);--badbg:light-dark(#fde6e2,#3d1d18)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
-button{font:inherit;cursor:pointer}
-:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+    <title>Testownik BK</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="shortcut icon" href="favicon.svg">
+    <link rel="manifest" href="site.webmanifest">
+    <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
-<style>
-.top{background:var(--g);color:#fff;padding:22px max(5vw,16px) 26px}
-.top .in{max-width:980px;margin:auto}
-.top h1{font-size:clamp(26px,4vw,38px)}
-.top p{margin:6px 0 16px;color:var(--lime);font-size:15px}
-.stats{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:#cfe3da}
-.stats b{color:#fff;font:600 20px "Inter Tight";margin-right:4px}
-.bar{height:10px;border-radius:6px;background:#0a5d50;margin-top:14px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--lime);width:0;transition:width .4s}
-</style>
-<header class="top"><div class="in">
-<h1>Testownik — Budowa komputerów</h1>
-<p>Pytania z „BK Ultimate” + pytania z notatek. Pomyłka = pytanie wraca częściej.</p>
-<div class="stats" id="stats"></div>
-<div class="bar"><i id="bar"></i></div>
-</div></header>
+    <div class="container">
+        <header>
+            <div class="row">
+                <label for="categories">Dział</label><select id="categories">
+                    <option value="-1"></option>
+                </select>
+            </div>
+            <div class="row">
+                <label for="grade">Ocena</label><span id="grade">0%</span>
+            </div>
+        </header>
+        <section class="question-box">
+            <div class="side-box">
+                <p>
+                    Pytanie <em>1</em><br />
+                    <span id="points"></span>
+                </p>
+            </div>
+            <div class="question">
+                <div class="question-panel">
+                    <p id="question-text" class="question-textbox">
+                        Lorem ipsum
+                    </p>
+                    <pre id="question-code" class="question-code"></pre>
+                    <br />
+                    <br />
+                    <p class="question-textbox">
+                        Wybierz jedną lub więcej:
+                    </p>
+                    <table id="answers" cellspacing="0" cellpadding="0">
+                    </table>
+                </div>
+                <div id="correct-answers-box">
+                    <p>
+                        Poprawna odpowiedź to:
+                    </p>
+                    <span id="correct-answers"></span>
+                    <p id="question-note" class="question-note"></p>
+                </div>
+            </div>
+        </section>
+        <section class="buttons">
+            <button id="send">Wyślij odpowiedź</button><button id="reset">Reset</button><button id="next">Następne pytanie</button>
+        </section>
+    </div>
 
-<style>
-main{max-width:980px;margin:auto;padding:24px max(5vw,16px) 40px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,30px);box-shadow:0 10px 30px -18px rgba(0,40,30,.35)}
-.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin-bottom:10px}
-.tag{background:var(--lime);color:var(--g);padding:2px 10px;border-radius:20px;font-weight:600}
-.multi{border:1px solid var(--line);padding:1px 9px;border-radius:20px}
-.q{font:600 clamp(19px,2.4vw,23px)/1.3 "Inter Tight",sans-serif;margin:0 0 14px}
-pre{background:light-dark(#f1f4f2,#0b1411);border:1px solid var(--line);border-radius:8px;padding:12px;font:13px/1.45 "JetBrains Mono",monospace;overflow-x:auto;margin:0 0 14px}
-.opts{display:grid;gap:10px}
-.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;min-height:48px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);transition:border-color .15s,background .15s}
-.opt:hover{border-color:var(--mute)}
-.opt .k{flex:none;width:26px;height:26px;border-radius:6px;border:2px solid var(--mute);display:grid;place-items:center;font:600 13px Inter;color:var(--mute)}
-.opt.sel{border-color:var(--g);background:light-dark(#eef6f1,#1b2f29)}
-:root[data-theme=dark] .opt.sel{border-color:var(--lime)}
-.opt.sel .k{background:var(--g);border-color:var(--g);color:#fff}
-.opt.ok{border-color:var(--ok);background:var(--okbg)}
-.opt.bad{border-color:var(--bad);background:var(--badbg)}
-.opt.miss{border-color:var(--ok);border-style:dashed}
-.opt[disabled]{cursor:default}
-.res{margin-top:16px;padding:12px 14px;border-radius:10px;font-weight:600;display:none}
-.res.show{display:block}.res.good{background:var(--okbg);color:var(--ok)}.res.wrong{background:var(--badbg);color:var(--bad)}
-.res small{display:block;font-weight:400;color:var(--ink);margin-top:4px}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
-.btn{min-height:46px;padding:0 22px;border-radius:10px;border:0;background:var(--g);color:#fff;font-weight:600}
-:root[data-theme=dark] .btn{background:var(--lime);color:var(--g)}
-.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.hint{font-size:13px;color:var(--mute);margin-left:auto}
-.done{text-align:center;padding:30px 10px}.done h2{font-size:34px;margin-bottom:8px}
-</style>
-<main>
-<section class="card" id="card" aria-live="polite"></section>
-
-<style>
-.panel{margin-top:22px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-@media(max-width:700px){.panel{grid-template-columns:minmax(0,1fr)}.hint{display:none}}
-.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
-.box h3{font-size:18px;margin-bottom:10px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{min-height:38px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:14px}
-.chip.on{background:var(--g);border-color:var(--g);color:#fff}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;font-size:15px}
-.row input{width:72px;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.src{font-size:13px;color:var(--mute);margin-top:10px}
-</style>
-<div class="panel">
-<div class="box"><h3>Działy</h3><div class="chips" id="cats"></div>
-<p class="src">Kliknij dział, żeby go włączyć lub wyłączyć.</p></div>
-<div class="box"><h3>Ustawienia</h3>
-<div class="row"><label for="rInit">Powtórzeń na start</label><input id="rInit" type="number" min="1" max="5" value="2"></div>
-<div class="row"><label for="rPen">Dodatkowe przy błędzie</label><input id="rPen" type="number" min="0" max="5" value="1"></div>
-<div class="acts"><button class="btn sec" id="reset">Zacznij od nowa</button><button class="btn sec" id="listBtn">Lista pytań i odpowiedzi</button></div>
-</div>
-</div>
-
-<style>
-#list{margin-top:22px;display:none}#list.show{display:block}
-#search{width:100%;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:12px}
-.li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px}
-.li h4{margin:0 0 6px;font:600 16px/1.35 "Inter Tight"}
-.li ul{margin:0;padding-left:20px;font-size:15px}.li .y{color:var(--ok);font-weight:600}.li .n{color:var(--mute)}
-.li .nt{font-size:13px;color:var(--mute);margin-top:6px}
-</style>
-<section id="list"><input id="search" type="search" placeholder="Szukaj w pytaniach…" aria-label="Szukaj"><div id="items"></div></section>
-<p class="src">Odpowiedzi według oznaczeń w PDF (zielone = poprawne). Odpowiedzi „wątpliwe” (niebieskie) liczone jako błędne, chyba że to jedyna sensowna opcja — wtedy jest notka. Pytania z działu „Notatki” i odpowiedzi oznaczone „dodane” ułożone na podstawie części teoretycznej PDF.</p>
-</main>
-
-<script>
-{
-const C=(c,q,o,n,code)=>({c,q,o,n,code});
-// o: tekst z prefiksem "+" = poprawna
-const RAW=[
-C('Układy taktujące','Wyznaczyć max częstotliwość zegara taktującego dla układów serii TTL 74: przerzutnik JK max czas propagacji 40 ns, czas przyjmowania informacji 20 ns. Łańcuch 7 bramek, max czas propagacji 20 ns każda.',['0,5 MHz','+5 MHz','10 MHz','50 MHz','100 MHz'],'f = 1 / (20 + 40 + 7·20) ns = 1/200 ns = 5 MHz'),
-C('Pamięci','Wyszczególnij pamięci, które NIE są pamięciami kolejkowymi.',['FIFO','+LIFO','+CAM','+SRAM','+EPROM'],'Kolejkowa jest tylko FIFO. LIFO to stos, CAM to pamięć skojarzeniowa.'),
-C('Pamięci','Wyszczególnij pamięci kolejkowe.',['+FIFO','LIFO','CAM','SRAM','EPROM']),
-C('Magistrale','W jaki sposób adresowane są rejestry układów sprzęgających, gdy mamy 2 osobne magistrale: urządzeń I/O i pamięci?',['Za pomocą rozkazów adresowania komórek pamięci operacyjnej','+Za pomocą specjalnych rozkazów wejścia-wyjścia','Za pomocą specjalnych rozkazów przerwań']),
-C('PLD / FPGA','Układy FPGA składają się z następujących podstawowych elementów:',['+Konfigurowalnych bloków logicznych CLB','+Bloków we/wy IOB','+Połączeń','Matrycy NAND','Matrycy XOR','Uzupełniającej matrycy NOR'],'Matryce wszelkiego rodzaju to PLD.'),
-C('PLD / FPGA','Układy FPGA NIE zawierają następujących podstawowych elementów:',['Konfigurowalnych bloków logicznych CLB','Bloków we/wy IOB','Połączeń','+Matrycy NAND','+Matrycy XOR','+Uzupełniającej matrycy NOR'],'Matryce wszelkiego rodzaju to PLD.'),
-C('Linux / kod','Program działający jako moduł jądra Linux:',['Można przerwać przez naciśnięcie CTRL+C','+Nie można przerwać przez naciśnięcie CTRL+C']),
-C('Dyski','Do pojedynczego kontrolera IDE można podłączyć 2 urządzenia.',['+Prawda','Fałsz']),
-C('Dyski','Czy jeden kontroler SCSI może zaadresować jedno urządzenie?',['+Prawda','Fałsz'],'W PDF: „prawdopodobnie” — urządzenia adresuje się zworkami.'),
-C('Dyski','Do pojedynczego kontrolera IDE można podłączyć 4 urządzenia.',['Prawda','+Fałsz'],'Można dwa urządzenia.'),
-C('EMC','Jaka jest umowna granica pomiędzy zaburzeniami elektromagnetycznymi małych i wysokich częstotliwości?',['1 kHz','+1 MHz','10 MHz','100 MHz']),
-C('VHDL','Jaka będzie częstotliwość impulsów na wyjściu układu opisanego w pliku target.vhd? (u1 i u2 to przerzutniki T z resetem B, taktowane wejściem C)',['+4 razy mniejsza niż częstotliwość impulsów wejściowych','2 razy mniejsza niż częstotliwość impulsów wejściowych','Taka sama jak częstotliwość wejściowa','2 razy większa niż częstotliwość wejściowa'],'Błędne opcje dodane — w PDF podana tylko poprawna odpowiedź.',
-`u1: circuit_1 port map (A => '1', B => '1', C => A, D => e);
-u2: circuit_1 port map (A => e,   B => '1', C => A, D => B);
-
--- circuit_1:
-process(C) variable e: std_logic;
-begin
-  if B = '0' then e := '0';
-  elsif rising_edge(C) then
-    if A = '1' then e := not e; end if;
-  end if;
-  D <= e;
-end process;`),
-C('Holografia','Zapis danych na dyskach holograficznych w technologii dwuwymiarowej jest realizowany poprzez:',['+Zapis obrazu na powierzchni płyty','Zapis bitu na powierzchni płyty','Zapis bajtu na powierzchni płyty','Zapis hologramu na powierzchni płyty'],'2D = obraz, 3D = hologram. „Hologram” był za 0,1 pkt.'),
-C('Holografia','Zapis danych na dyskach holograficznych w technologii trójwymiarowej jest realizowany poprzez:',['+Zapis hologramu w materiale przestrzennym','Zapis bitu w materiale przestrzennym','Zapis bajtu w materiale przestrzennym','Zapis obrazu w materiale przestrzennym'],'2D = obraz, 3D = hologram. „Obraz” był za 0,1 pkt.'),
-C('Holografia','Zapis danych na powierzchni dysków holograficznych w technologii dwuwymiarowej NIE jest realizowany poprzez:',['Zapis obrazu na powierzchni płyty','+Zapis bitu na powierzchni płyty','+Zapis bajtu na powierzchni płyty']),
-C('Holografia','Zapis danych na dyskach holograficznych w technologii trójwymiarowej NIE jest realizowany poprzez:',['Zapis hologramu w materiale przestrzennym','+Zapis bitu w materiale przestrzennym','+Zapis bajtu w materiale przestrzennym','+Zapis obrazu w materiale przestrzennym']),
-C('Holografia','Do zapisu danych w nośnikach holograficznych dwuwymiarowych stosuje się:',['1 laser','+2 lasery','3 lasery','4 lasery'],'Zielony laser do odczytu/zapisu, czerwony do adresowania/pozycjonowania.'),
-C('Magistrale','Linie magistrali adresowej sterują wejścia adresowe 4 pamięci RAM 2114 (10 µA) oraz 2 bram 74LS (20 µA w stanie „1”, 0,4 mA w stanie „0”). Jaki całkowity prąd musi dostarczyć każda linia?',['+„1” = 80 µA; „0” = 840 µA','„1” = 840 µA; „0” = 80 µA','„1” = 480 µA; „0” = 40 µA','„1” = 40 µA; „0” = 480 µA'],'„1”: 4·10 + 2·20 = 80 µA. „0”: 4·10 + 2·400 = 840 µA.'),
-C('VHDL','Wymień języki opisu sprzętu:',['+VHDL','+ABEL','+Verilog','Java','Pascal','SQL']),
-C('Dyski','Jaką liczbę urządzeń może podpiąć kontroler SCSI U320?',['+Sterownik + 15 urządzeń','15 urządzeń','14 urządzeń','7 urządzeń','Sterownik + 7 urządzeń','Sterownik'],'„15 urządzeń” i „Sterownik” były za 0,5 pkt.'),
-C('EMC','Które z wymienionych rodzajów sprzężeń jest sprzężeniem przewodowym?',['+Sprzężenie przez wspólną impedancję','Sprzężenie indukcyjne','Sprzężenie pojemnościowe']),
-C('EMC','Które rodzaje zakłóceń nie są odseparowane galwanicznie?',['+Sprzężenie przez wspólną impedancję','Sprzężenie indukcyjne','Sprzężenie pojemnościowe']),
-C('VHDL','Jaki układ opisano w języku VHDL?',['+Enkoder priorytetowy 6 linii na 3 linie','Dekoder 3 linie na 6 linii','Multiplekser 6 na 1','Konwerter na kod Graya'],'Błędne opcje dodane — w PDF podana tylko poprawna odpowiedź.',
-`entity unknown is
-  Port (A : in  STD_LOGIC_VECTOR(5 downto 0);
-        B : out STD_LOGIC_VECTOR(2 downto 0));
-end unknown;
-architecture Behavioral of unknown is
-begin
-  B <= "000" when A(0) = '0' else
-       "001" when A(1) = '0' else
-       "010" when A(2) = '0' else
-       "011" when A(3) = '0' else
-       "100" when A(4) = '0' else
-       "101" when A(5) = '0' else
-       "111";
-end Behavioral;`),
-C('Backup','Backup różnicowy polega na kopiowaniu jedynie tych plików, które zostały utworzone lub zmienione od czasu utworzenia ostatniej kopii normalnej.',['+Prawda','Fałsz']),
-C('PLD / FPGA','W układzie programowalnym zaprogramowano funkcję (pytanie z rysunkiem układu):',['+S = ab/d + ac','S = a/bd + ac','S = abd + ac'],'Rysunku brak w materiale — zapamiętaj odpowiedź.'),
-C('Pamięci','Odświeżanie pozwala utrzymać informację w pamięci dynamicznej poprzez jej odczyt i ponowne zapisanie.',['+Prawda','Fałsz']),
-C('Chipset','Jakie urządzenia obsługuje mostek północny?',['+Procesor','+Pamięć RAM','+Karta graficzna','Karta muzyczna','Kontroler dysków twardych','Blu-ray']),
-C('Chipset','Jakie urządzenia obsługuje mostek południowy?',['Procesor','Pamięć RAM','Karta graficzna','+Karta muzyczna','+Kontroler dysków twardych','+Blu-ray','+Układy we/wy'],'Wszystko, czego nie ma na północnym, jest na południowym.'),
-C('Chipset','Jakie urządzenia NIE są obsługiwane przez mostek północny?',['Procesor','Pamięć RAM','Karta graficzna','+Karta muzyczna','+Kontroler dysków twardych','+Blu-ray']),
-C('Linux / kod','Komunikaty generowane przez jądro Linux funkcją printk("<1>...\\n"):',['Nie pojawią się ani w terminalu graficznym, ani w tekstowym','Pojawią się w terminalu graficznym, a w tekstowym nie','+Nie pojawią się w terminalu graficznym, ale pojawią się w terminalu tekstowym','Pojawią się w obu']),
-C('Dyski','Czy magistrala SATA korzysta z kabla zawierającego dwie ekranowane pary przewodów sygnałowych?',['+Prawda','Fałsz']),
-C('Dyski','Czy magistrala SATA korzysta z kabla zawierającego 64 ekranowane pary przewodów sygnałowych?',['Prawda','+Fałsz']),
-C('RAID','Duplexing — stosowanie osobnych kontrolerów dla każdego dysku.',['+Prawda','Fałsz']),
-C('Pamięci','Wymień elementy realizujące funkcje pamięci nieulotnych.',['+ROM','+PROM','+EPROM','+Flash','SRAM','DDR2','LIFO','SDRAM'],'SRAM byłby nieulotny tylko z baterią podtrzymującą.'),
-C('Pamięci','Wymień elementy NIE realizujące funkcji pamięci nieulotnych.',['ROM','PROM','EPROM','Flash','+SRAM','+DDR2','+CAM','+LIFO','+SDRAM']),
-C('VHDL','Następujące języki programowania NIE są językami opisu sprzętu:',['VHDL','ABEL','Verilog','+Java','+Pascal','+SQL']),
-C('Dyski','Hot Plug w kontrolerach dyskowych umożliwia:',['+Podłączenie dysku do systemu w trakcie pracy','+Odłączenie dysku od systemu w trakcie pracy','Kompresję danych na dysku']),
-C('Dyski','Hot Plug w kontrolerach dyskowych NIE umożliwia:',['Podłączenia dysku do systemu w trakcie pracy','Odłączenia dysku od systemu w trakcie pracy','+Kompresji danych na dysku'],'W PDF oznaczone jako wątpliwe (0,5 pkt), ale to jedyna sensowna odpowiedź — hot plug umożliwia też odłączenie.'),
-C('RAID','Mirroring — równoległe zapisywanie danych na 2 dyskach. Gdy dysk master ulegnie awarii, system nadal pracuje, korzystając z dysku slave.',['+Prawda','Fałsz']),
-C('Dyski','NCQ (Native Command Queuing) — do czego służy?',['+Pozwala napędowi dysku optymalizować kolejność wykonywania poleceń','Zapis rejestrów za pośrednictwem ramek FIS o sygnaturach 34h i 27h w kontrolerze dysku','Agreguje przerwania w dysku ATA']),
-C('Dyski','NCQ (Native Command Queuing) — do czego NIE służy?',['Pozwala napędowi dysku optymalizować kolejność wykonywania poleceń','+Zapis rejestrów za pośrednictwem ramek FIS o sygnaturach 34h i 27h w kontrolerze dysku','+Agreguje przerwania w dysku ATA'],'FIS: 1 pkt, przerwania: 0,5 pkt.'),
-C('EMC','Jakie zaburzenia elektromagnetyczne są najgroźniejsze z punktu widzenia dzisiejszego środowiska elektromagnetycznego?',['Małych częstotliwości, przewodzone, impulsowe','Małych częstotliwości, promieniowane, symetryczne','+Wysokich częstotliwości, przewodzone, asymetryczne','Wysokich częstotliwości, promieniowane, asymetryczne']),
-C('Magistrale','Gdy magistrala urządzeń I/O jest zarazem magistralą pamięci, do wymiany informacji z układami sprzęgającymi wykorzystuje się specjalne rozkazy wejścia-wyjścia.',['Prawda','+Fałsz'],'Wspólna magistrala = nie potrzeba specjalnych rozkazów.'),
-C('Linux / kod','W jakim trybie procesora działa system Linux?',['rzeczywistym','nierzeczywistym','wirtualnym','+chronionym','wielozadaniowym']),
-C('VHDL','Jaki układ opisano w języku VHDL?',['+Demultiplekser 1 na 4 (4-bitowy) z wyjściem prostym','Demultiplekser z wyjściem zanegowanym','Multiplekser 4 na 1','Enkoder priorytetowy 4 na 2'],'Gdyby Y = 1110, 1101, 1011, 0111 — demultiplekser z wyjściem zanegowanym. Błędne opcje dodane.',
-`entity zadanie is
-  Port (X : in  STD_LOGIC;
-        A : in  STD_LOGIC_VECTOR(1 downto 0);
-        Y : out STD_LOGIC_VECTOR(3 downto 0));
-end zadanie;
-architecture Behavioral of zadanie is
-  signal inputs: std_logic_vector(2 downto 0);
-begin
-  inputs <= A & X;
-  with inputs select
-  Y <= "0001" when "001",
-       "0010" when "011",
-       "0100" when "101",
-       "1000" when "111",
-       "0000" when others;
-end Behavioral;`),
-C('Dyski','Jakie jest właściwe pasmo przepustowe w dyskach SATA2?',['+2,4 Gb/s','1,2 Gb/s','3 Gb/s'],'3 Gb/s to prędkość teoretyczna (0,05 pkt), 2,4 Gb/s praktyczna.'),
-C('Dyski','Jakie jest NIEwłaściwe pasmo przepustowe w dyskach SATA2?',['2,4 Gb/s','+1,2 Gb/s','+3 Gb/s']),
-C('Linux / kod','Czy w trybie chronionym procesora prawidłowe jest bezpośrednie wywołanie przerwania BIOS (np. int 21)?',['Tak','+Nie','Zależy od przerwania','Z modułu jądra tak, z innych programów nie'],'Przerwania BIOS muszą pracować w trybie rzeczywistym.'),
-C('RAID','Kontroler RAID 0 posiada następującą funkcjonalność:',['+Striping','Mirroring','Kody korekcyjne Hamminga','Operacja EXOR']),
-C('RAID','Kontroler RAID 1 posiada następującą funkcjonalność:',['Striping','+Mirroring','Kody korekcyjne Hamminga','Operacja EXOR']),
-C('RAID','Kontroler RAID 0+1 posiada następującą funkcjonalność:',['+Striping + mirroring','Kody korekcyjne Hamminga + mirroring','Striping + kody korekcyjne Hamminga'],'4 dyski: pierwsze 2 stripowane, na kolejnych 2 kopia.'),
-C('RAID','Kontroler RAID 5 posiada następującą funkcjonalność:',['Ma wydzielony dysk z parzystością','+Dane kontrolne rozrzucone są na przemian po wszystkich dyskach','+Podział danych pomiędzy różne dyski — striping','Dyski lustrzane — mirroring']),
-C('RAID','W macierzy dyskowej RAID 5:',['+Sumy kontrolne rozrzucane są między dyskami','Wydzielony jest dysk na dane naprawcze','Wykorzystywany jest mirroring','+Stosowane jest rozpraszanie danych po dyskach (striping)']),
-C('RAID','Kontroler RAID 0 NIE posiada następującej funkcjonalności:',['Striping','+Mirroring','+Kody korekcyjne Hamminga','+Operacja EXOR']),
-C('RAID','Kontroler RAID 1 NIE posiada następującej funkcjonalności:',['+Striping','Mirroring','+Kody korekcyjne Hamminga','+Operacja EXOR']),
-C('RAID','Kontroler RAID 5 NIE posiada następującej funkcjonalności:',['+Ma wydzielony dysk z parzystością','Dane kontrolne rozrzucone są na przemian po wszystkich dyskach','Podział danych pomiędzy różne dyski — striping','+Dyski lustrzane — mirroring']),
-C('Magistrale','W jaki sposób adresowane są rejestry układów sprzęgających, gdy magistrala urządzeń I/O jest zarazem magistralą pamięci?',['+Za pomocą rozkazów adresowania komórek pamięci operacyjnej','Za pomocą specjalnych rozkazów wejścia-wyjścia','Za pomocą specjalnych rozkazów przerwań']),
-C('Linux / kod','W źródłach kernela Linux standardowo wstawki asemblerowe:',['Nie mogą się znaleźć','Mają składnię zgodną ze składnią procesorów Intel','+Mają składnię zgodną ze standardem AT&T','Mają składnię zależną od architektury systemu']),
-C('Holografia','Ciekłokrystaliczny modulator SLM (Spatial Light Modulator) wprowadza cyfrowo zapisaną informację do fali świetlnej i zamienia dane z komputera na matrycę (np. 1024 × 1024) punktów.',['+Prawda','Fałsz']),
-C('Nośniki optyczne','Laser emituje światło o jednej, konkretnej długości fali odpowiednio dla:',['+Blu-ray 425 nm, DVD 640 nm, CD 780 nm','Blu-ray 452 nm, DVD 640 nm, CD 780 nm','Blu-ray 245 nm, DVD 460 nm, CD 780 nm'],'Wersja 452 nm była za 0,5 pkt.'),
-C('Backup','Backup przyrostowy polega na kopiowaniu tylko plików utworzonych lub zmienionych od ostatniej kopii przyrostowej lub normalnej oraz oznaczeniu ich jako zarchiwizowanych.',['+Prawda','Fałsz']),
-C('Dyski','Czy pojedynczy kontroler SATA2 może zaadresować 1 urządzenie?',['+Prawda','Fałsz']),
-C('Holografia','Zadaniem modulatora SLM NIE jest wprowadzenie informacji do fali świetlnej i zamiana danych z komputera do postaci pojedynczego bajtu.',['+Prawda','Fałsz']),
-C('Dyski','Wytypuj maksymalną przepustowość magistral SCSI z rodziny Ultra:',['U-SCSI 20, U-Wide 40, U2 40, U2-Wide 80, U160 160, U320 320 MB/s','+U-SCSI 10, U-Wide 20, U2 40, U2-Wide 80, U160 160, U320 320 MB/s','U-SCSI 20, U-Wide 40, U2 80, U2-Wide 160, U160 320, U320 640 MB/s']),
-C('VHDL','Jaki algorytm wykonuje przedstawiony kod VHDL?',['+Konwersja na kod Graya','Konwersja z kodu Graya na NKB','Przesunięcie arytmetyczne w prawo','Obliczanie bitu parzystości'],'B = A xor (A >> 1). Błędne opcje dodane.',
-`B <= A xor C;
-C <= '0' & A(3 downto 1);`),
-C('Karty','Które bloki funkcjonalne znajdują się w kartach mikroprocesorowych?',['+Moduł zabezpieczeń','+Mask-ROM','+EPROM','+RAM','+Port WE/WY','IrDA','CAM','Koprocesor']),
-C('Magistrale','Jeśli procesor ma na wspólnej szynie adresowej pamięć i urządzenie peryferyjne, to obsługa tego urządzenia wymaga specjalnych rozkazów.',['Prawda','+Fałsz']),
-C('Linux / kod','Jak wpisać bajt 0x10 do rejestru pod adresem 0x60?',['+outportb(0x60, 0x10)','+asm out 0x60, 0x10','inportb(0x60, 0x10)'],'Opcja inportb dodana jako błędna.'),
-C('Magistrale','Jak adresowane są układy sprzęgające podłączone do mikrokontrolera?',['+Za pomocą rozkazów adresowania pamięci','+Za pomocą specjalnych rozkazów obsługi wejścia/wyjścia','Za pomocą specjalnych rozkazów przerwań']),
-C('Linux / kod','Jak zapisać po kolei w pamięci dwa bajty 0x10 0x20?',['+unsigned char a[2] = {16, 32}','+unsigned char a[2] = {0x10, 0x20}','unsigned char a[2] = 0x1020']),
-C('EMC','Co powoduje największe zniszczenia sprzętu podczas uderzenia pioruna?',['+Samo natężenie prądu wyładowania','Pole elektryczne powstałe w wyniku uderzenia','Pole magnetyczne powstałe w wyniku uderzenia']),
-C('EMC','W łączach optoelektronicznych zaburzenia elektromagnetyczne najbardziej wpływają na:',['Nadajnik','+Odbiornik','Medium']),
-C('EMC','Na co wpływa ferryt?',['Zakłócenia niskich częstotliwości','+Zakłócenia wysokich częstotliwości','Oba','Inna odpowiedź']),
-C('EMC','Która składowa pola elektromagnetycznego wpływa na sprzężenia indukcyjne?',['Elektryczna','+Magnetyczna']),
-C('Pamięci','W których pamięciach odczyt następuje zarówno na zboczu narastającym, jak i opadającym?',['+DDR SDRAM','+DDR2','+DDR3','SDRAM','SRAM','FPM DRAM'],'Zaznacz te, które mają DDR w nazwie. Opcje ułożone wg tej zasady.'),
-C('EMC','Ekranowanie dwustronnie podpięte do masy eliminuje zakłócenia:',['Małych częstotliwości','+Dużych częstotliwości','Oba']),
-C('EMC','Przed zakłóceniami jakich częstotliwości chroni izolacja galwaniczna?',['+Niskich','Wysokich','Obu']),
-C('Magistrale','Szerokość szyny danych w PCI:',['1 bit','8 bit','16 bit','+32 bit','+64 bit']),
-C('Magistrale','Szerokość szyny danych w PCI-Express:',['+1 bit','+8 bit','+16 bit','+32 bit','64 bit'],'Linie x1, x2, x4, x8, x12, x16, x32.'),
-C('Magistrale','Szerokość szyny danych w ISA:',['1 bit','+8 bit','+16 bit','32 bit','64 bit']),
-C('Karty','Które sygnały są przesyłane stykami do kart inteligentnych?',['+Masa','Równoległe we/wy','3-bitowa linia danych','+Reset','+Napięcie programujące','Set','+Napięcie zasilające','+Szeregowe we/wy','+Zegar']),
-C('VHDL','Jaki układ opisano w języku VHDL?',['+Dekoder 1 z 4, niezanegowany','Dekoder 1 z 4, zanegowany','Enkoder 4 na 2','Multiplekser 4 na 1'],'Tablica: 00→0001, 01→0010, 10→0100, 11→1000. Błędne opcje dodane.',
-`entity circuit is
-  Port (a : in  std_logic_vector(1 downto 0);
-        b : out std_logic_vector(3 downto 0));
-end circuit;
-architecture a1 of circuit is
-begin
-  b(0) <= (not a(0)) and (not a(1));
-  b(1) <= a(0) and (not a(1));
-  b(2) <= (not a(0)) and a(1);
-  b(3) <= a(0) and a(1);
-end a1;`),
-C('EMC','Występowanie którego elementu jest korzystniejsze ze względu na kompatybilność elektromagnetyczną?',['+Pętla masy — odporność na zakłócenia promieniowane','Pętle między masami — odporność na zakłócenia przewodzone']),
-C('VHDL','Jakie cechy posiada opis behawioralny (Behavioral) w VHDL?',['+Czarna skrzynka — tylko zależności między wejściami a wyjściami','Porozumiewa się za pomocą sygnałów']),
-C('EMC','Dyrektywa EMC — czego dotyczy?',['Nie dotyczy emisji i odporności na zakłócenia','+Określa poziomy emisji przewodowej','+Określa poziomy emisji promieniowanej','+Określa oba poziomy emisji','+Określa poziomy odporności na zakłócenia przewodowe','+Określa poziomy odporności na zakłócenia promieniowane','+Określa oba poziomy odporności']),
-C('EMC','Jakie obowiązki ma producent lub sprzedawca przed wprowadzeniem urządzenia na rynek europejski?',['Przebadanie urządzenia na EMC w akredytowanym laboratorium','Przebadanie urządzenia na EMC w ratyfikowanym laboratorium','Poinformowanie UOKiK','+Wypełnienie deklaracji zgodności','Uzyskanie oznaczenia CE, oznaczającego kraj pochodzenia','+Uzyskanie oznaczenia CE, oznaczającego zgodność z dyrektywami UE','Sprzedawca nie ma żadnych obowiązków']),
-C('EMC','Komora GTEM używana w kompatybilności elektromagnetycznej służy do badania:',['Odporności na zakłócenia przewodzone','+Odporności na zakłócenia promieniowane','Odporności na zakłócenia wysokiej częstotliwości','Emisji zakłóceń przewodzonych','+Emisji zakłóceń promieniowanych','Taka komora nie istnieje'],'Pozostałe opcje poza „nie istnieje” w PDF jako wątpliwe.'),
-C('EMC','Jaką modulację miały fale generowane przez urządzenie używane na laboratorium EMC?',['Amplitudowa','Fazowa','Hybrydowa','+Częstotliwościowa']),
-C('Pamięci','Które rodzaje pamięci używane są do wyszukiwania podzbiorów danych o określonych cechach?',['+CAM','SRAM','FIFO','LIFO']),
-C('Karty','Pasek magnetyczny karty — zaznacz prawdziwe:',['+Na pasku mogą występować max. 3 ścieżki','Na pasku mogą występować max. 3 lub 4 ścieżki','+Pierwsze dwie ścieżki są tylko do odczytu, trzecia do zapisu','Pierwsze dwie ścieżki są do zapisu, trzecia tylko do odczytu','Pierwsze dwie tylko do odczytu, dwie ostatnie do zapisu','+Pojemność paska wynosi około 1000 bitów','Pojemność paska wynosi około 10000 bitów']),
-// --- Notatki ---
-C('Notatki','Zaburzenie to skutek, a zakłócenie to przyczyna.',['Prawda','+Fałsz'],'Zaburzenie = przyczyna, zakłócenie = skutek zaburzeń.'),
-C('Notatki','Region 2 w podziale ITU obejmuje:',['Europę, Rosję, Afrykę','+Ameryki','Indie, Chiny, Oceanię']),
-C('Notatki','Cele EMC to:',['+Powtarzalność','+Standaryzacja aparatury pomiarowej','+Standaryzacja procedur pomiarowych','Zwiększanie mocy nadajników','Przydział pasm operatorom']),
-C('Notatki','Które zaburzenia uznaje się za niebezpieczne ze względu na nośnik?',['+Przewodowe poniżej 30 MHz','+Promieniowane powyżej 30 MHz','Przewodowe powyżej 30 MHz','Promieniowane poniżej 30 MHz']),
-C('Notatki','Do realizacji dowolnej funkcji logicznej wystarczają bramki:',['+AND, OR i NEG','tylko XOR','AND i XOR','OR i XOR']),
-C('Notatki','Który rodzaj PLD nie ma matrycy OR?',['PLA','PAL','PLE','+PGA']),
-C('Notatki','Komórka CLB może zrealizować programowo:',['+1 funkcję 4 zmiennych','+2 funkcje 3 zmiennych','1 funkcję 8 zmiennych','4 funkcje 4 zmiennych']),
-C('Notatki','Moduł LCA składa się z:',['+Bloków CLB','+Bloków we/wy IOB','+Połączeń (Interconnections)','Matrycy AND/OR']),
-C('Notatki','Styki kart chipowych określa norma:',['ISO 7811','+ISO 7816','ISO/IEC 11693']),
-C('Notatki','Odporność na wyładowania elektrostatyczne kart bezstykowych wynosi do:',['1,5 kV','+10 kV','30 kV'],'Karty stykowe: 1,5 kV.'),
-C('Notatki','Transmisja energii do karty bezstykowej odbywa się falami radiowymi o częstotliwości:',['13,56 MHz','+4,9152 MHz','2,4 GHz']),
-C('Notatki','Ze względu na grubość 0,76 mm w kartach bezstykowych wykluczone jest zasilanie bateryjne.',['+Prawda','Fałsz']),
-C('Notatki','Karty z pamięcią optyczną:',['+Mają pojemność rzędu wielu megabajtów','+Pozwalają na jednokrotny zapis','Pozwalają kasować dane','+Nie pozwalają kasować danych']),
-C('Notatki','Mask-ROM w karcie mikroprocesorowej:',['+Zawiera system operacyjny chipu','+Jest wytrawiany fabrycznie','Jest pamięcią roboczą procesora','Przechowuje dane użytkownika zapisywane w trakcie pracy']),
-C('Notatki','Koincydencyjna metoda wyboru komórki pamięci:',['+Wybiera komórkę przez zaadresowanie X i Y w matrycy','+Wymaga niezbyt skomplikowanych dekoderów','Każdemu bitowi przyporządkowuje osobną linię sterującą']),
-C('Notatki','Asynchroniczne odświeżanie DRAM powoduje straty średnio około:',['1% czasu procesora','+10% czasu procesora','50% czasu procesora']),
-C('Notatki','Napięcie zasilania pamięci DDR2 wynosi:',['2,5 V','+1,8 V','1,5 V','1,05 V'],'DDR 2,5 V; DDR2 1,8 V; DDR3 1,5 V; DDR4 1,05 V.'),
-C('Notatki','W trybie Fast Page Mode:',['+Wiersz zatrzaśnięty sygnałem RAS się nie zmienia','+Przełącza się tylko kolumny sygnałem CAS','Pamięć sama przesuwa się do kolejnej komórki']),
-C('Notatki','Przejście ATA z kabla 40-żyłowego na 80-żyłowy służyło:',['Zwiększeniu liczby linii danych','+Dodaniu przewodów masy tłumiących zakłócenia','Doprowadzeniu zasilania']),
-C('Notatki','Maksymalna długość magistrali SCSI dla linii asymetrycznych / symetrycznych:',['+6 m / 26 m','26 m / 6 m','3 m / 12 m']),
-C('Notatki','Pierwsza wersja SATA:',['+Do 150 MB/s','+Łączy 2 punkty (nie jest magistralą)','+Obsługuje Hot Plug','Wymaga terminatorów na końcach kabla']),
-C('Notatki','Ile poziomów RAID zdefiniowano (od 0 do 6)?',['5','6','+7']),
-C('Notatki','Który poziom RAID wykorzystuje kody korekcyjne Hamminga?',['RAID 1','+RAID 2','RAID 3','RAID 5']),
-C('Notatki','Który poziom RAID pozwala stracić 2 dyski naraz?',['RAID 3','RAID 5','+RAID 6']),
-C('Notatki','Rotacja nośników kopii zapasowych to schemat:',['+Dziadek – Ojciec – Syn','Pełny – Pełny – Pełny','Master – Slave']),
-C('Notatki','Pojemność DVD dwustronnego dwuwarstwowego:',['4,7 GB','8,5 GB','9,4 GB','+17 GB']),
-C('Notatki','Pojemność płyty Blu-ray (wg notatek):',['4,7 – 8,5 GB','+23 – 26 GB','100 – 128 GB']),
-C('Notatki','Kaseta AIT (Advanced Intelligent Tape):',['+Ma układ pamięci wewnątrz kasety','+Ma korekcję błędów','Ma większą pojemność niż konkurencja']),
-C('Notatki','Realizacja DMA:',['+Blokowanie pracy mikroprocesora','+Wykradanie cykli zegarowych','Specjalne przerwania BIOS']),
-C('Notatki','Kontrolę nad magistralą ISA mogą przejąć tylko:',['+Procesor','+DMA','Karta graficzna','Kontroler dysków']),
-C('Notatki','PCI-Express:',['+Łączy dwa punkty','+Pozwala łączyć ścieżki równolegle (x2, x4…)','+Daje 2,5 Gb/s na kierunek i parę przewodów','Jest klasyczną magistralą współdzieloną']),
-C('Notatki','Pojedynczy cykl maszynowy składa się z:',['1 taktu','+3 do 5 taktów','10 taktów']),
-C('Notatki','Format płyty głównej ATX wprowadzono w roku:',['1983','+1996','2004'],'Baby AT — 1983.'),
-C('Notatki','Mostek południowy zarządza magistralą PCI.',['+Prawda','Fałsz']),
-];
-const Q=RAW.map((r,i)=>({id:i,c:r.c,q:r.q,n:r.n,code:r.code,o:r.o.map(t=>({t:t.replace(/^\+/,''),y:t[0]==='+'}))}));
-const CATS=[...new Set(Q.map(q=>q.c))];
-const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const KEY='bk-testownik-v1';
-let S;
-const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const fresh=(init,pen,cats)=>({init,pen,cats:cats||CATS.slice(),reps:Object.fromEntries(Q.map(q=>[q.id,init])),ok:0,bad:0,last:-1,cur:null});
-S=load();
-if(!S||!S.reps||Object.keys(S.reps).length!==Q.length)S=fresh(2,1);
-const $=id=>document.getElementById(id);
-$('rInit').value=S.init;$('rPen').value=S.pen;
-let sel=new Set(),checked=false,order=[];
-
-function pool(){return Q.filter(q=>S.cats.includes(q.c))}
-function pick(){
-  const p=pool().filter(q=>S.reps[q.id]>0);
-  if(!p.length)return null;
-  let c=p.filter(q=>q.id!==S.last);if(!c.length)c=p;
-  return c[Math.floor(Math.random()*c.length)].id;
-}
-function stats(){
-  const p=pool(),done=p.filter(q=>S.reps[q.id]<=0).length,left=p.reduce((a,q)=>a+Math.max(0,S.reps[q.id]),0);
-  const acc=S.ok+S.bad?Math.round(100*S.ok/(S.ok+S.bad)):0;
-  $('stats').innerHTML=`<span><b>${done}/${p.length}</b>opanowane</span><span><b>${left}</b>powtórzeń zostało</span><span><b>${S.ok}</b>dobrze</span><span><b>${S.bad}</b>źle</span><span><b>${acc}%</b>skuteczność</span>`;
-  $('bar').style.width=(p.length?100*done/p.length:0)+'%';
-}
-function show(){
-  stats();checked=false;sel=new Set();
-  if(S.cur==null||S.reps[S.cur]<=0||!S.cats.includes(Q[S.cur].c))S.cur=pick();
-  save();
-  const card=$('card');
-  if(S.cur==null){
-    card.innerHTML=`<div class="done"><h2>Wszystko opanowane</h2><p>Skuteczność: ${S.ok+S.bad?Math.round(100*S.ok/(S.ok+S.bad)):0}% (${S.ok} dobrze, ${S.bad} źle).</p><button class="btn" id="again">Jeszcze raz</button></div>`;
-    $('again').onclick=reset;return;
-  }
-  const q=Q[S.cur];
-  order=q.o.map((_,i)=>i).sort(()=>Math.random()-.5);
-  const multi=q.o.filter(o=>o.y).length>1;
-  card.innerHTML=`<div class="meta"><span class="tag">${esc(q.c)}</span><span>Pytanie ${q.id+1}</span><span>· powtórzeń: ${S.reps[q.id]}</span><span class="multi">${multi?'kilka poprawnych':'zaznacz poprawne'}</span></div>
-<p class="q">${esc(q.q)}</p>${q.code?`<pre>${esc(q.code)}</pre>`:''}
-<div class="opts">${order.map((oi,k)=>`<button class="opt" data-i="${oi}"><span class="k">${k+1}</span><span>${esc(q.o[oi].t)}</span></button>`).join('')}</div>
-<div class="res" id="res"></div>
-<div class="acts"><button class="btn" id="go">Sprawdź</button><button class="btn sec" id="skip">Pomiń</button><span class="hint">Klawisze 1–9 zaznaczają, Enter sprawdza</span></div>`;
-  card.querySelectorAll('.opt').forEach(b=>b.onclick=()=>toggle(+b.dataset.i));
-  $('go').onclick=act;$('skip').onclick=()=>{S.last=S.cur;S.cur=null;show()};
-}
-function toggle(i){
-  if(checked)return;
-  sel.has(i)?sel.delete(i):sel.add(i);
-  $('card').querySelector(`.opt[data-i="${i}"]`).classList.toggle('sel');
-}
-function act(){
-  if(checked){S.last=S.cur;S.cur=null;show();window.scrollTo({top:0,behavior:'smooth'});return}
-  const q=Q[S.cur];checked=true;
-  let good=true;
-  q.o.forEach((o,i)=>{
-    const b=$('card').querySelector(`.opt[data-i="${i}"]`);b.disabled=true;b.classList.remove('sel');
-    if(o.y&&sel.has(i))b.classList.add('ok');
-    else if(o.y){b.classList.add('miss');good=false}
-    else if(sel.has(i)){b.classList.add('bad');good=false}
-  });
-  if(good){S.ok++;S.reps[q.id]--}else{S.bad++;S.reps[q.id]=Math.min(S.reps[q.id]+S.pen,9)}
-  const r=$('res');r.className='res show '+(good?'good':'wrong');
-  r.innerHTML=(good?'Dobrze.':'Źle. Poprawne zaznaczone na zielono (przerywana ramka = pominięte).')+(q.n?`<small>${esc(q.n)}</small>`:'');
-  $('go').textContent='Dalej';$('skip').remove();
-  save();stats();
-}
-function reset(){S=fresh(+$('rInit').value||2,+$('rPen').value||0,S.cats);show();renderCats()}
-function renderCats(){
-  $('cats').innerHTML=CATS.map(c=>`<button class="chip ${S.cats.includes(c)?'on':''}" data-c="${esc(c)}">${esc(c)} (${Q.filter(q=>q.c===c).length})</button>`).join('');
-  $('cats').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
-    const c=b.dataset.c;
-    if(S.cats.includes(c)){if(S.cats.length>1)S.cats=S.cats.filter(x=>x!==c)}else S.cats.push(c);
-    renderCats();S.cur=null;show();
-  });
-}
-function renderList(){
-  const f=$('search').value.trim().toLowerCase();
-  $('items').innerHTML=Q.filter(q=>!f||(q.q+' '+q.o.map(o=>o.t).join(' ')).toLowerCase().includes(f)).map(q=>`<div class="li"><h4>${q.id+1}. ${esc(q.q)}</h4>${q.code?`<pre>${esc(q.code)}</pre>`:''}<ul>${q.o.map(o=>`<li class="${o.y?'y':'n'}">${o.y?'✓ ':''}${esc(o.t)}</li>`).join('')}</ul>${q.n?`<div class="nt">${esc(q.n)}</div>`:''}</div>`).join('')||'<p>Brak wyników.</p>';
-}
-$('reset').onclick=reset;
-$('rInit').onchange=()=>{S.init=+$('rInit').value||2;save()};
-$('rPen').onchange=()=>{S.pen=+$('rPen').value||0;save()};
-$('listBtn').onclick=()=>{const l=$('list');l.classList.toggle('show');if(l.classList.contains('show')){renderList();l.scrollIntoView({behavior:'smooth'})}};
-$('search').oninput=renderList;
-document.addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT')return;
-  if(e.key==='Enter'&&$('go')&&e.target.tagName!=='BUTTON'){e.preventDefault();act();return}
-  const n=+e.key;if(n>=1&&n<=order.length)toggle(order[n-1]);
-});
-renderCats();show();
-}
-</script>
+    <script src="js/index.js"></script>
 </body>
 </html>
